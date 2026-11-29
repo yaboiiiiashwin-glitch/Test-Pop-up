@@ -2,12 +2,9 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>My Extension</title>
-
+  <title>My Desktop</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -15,21 +12,47 @@
       background: #181818;
       color: white;
       font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 50px 15px 80px;
       overflow: hidden;
     }
 
+    /* MAIN POPUP */
+
     .main {
-      background: #292929;
+      position: absolute;
       width: 300px;
-      padding: 25px;
-      border-radius: 15px;
-      margin: auto;
+      height: 190px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #292929;
+      border: 1px solid #444;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px #0008;
+      overflow: hidden;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
     }
 
-    h2 {
-      color: #00ff99;
+    .main-header, .window-header {
+      background: #383838;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+
+    .main-header:active, .window-header:active {
+      cursor: grabbing;
+    }
+
+    .window-buttons {
+      display: flex;
+      gap: 5px;
     }
 
     button {
@@ -40,13 +63,28 @@
       font-weight: bold;
     }
 
+    .minimize { background: #e6b93d; color: black; }
+    .maximize { background: #00aa77; color: white; }
+    .close { background: #ff4545; color: white; }
+
+    .main-content {
+      text-align: center;
+      padding: 10px;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .main-content h2, .window-content h3 {
+      color: #00ff99;
+    }
+
     #openBtn {
       background: #00ff99;
       color: #111;
       padding: 11px 20px;
     }
 
-    /* WINDOWS */
+    /* OTHER WINDOWS */
 
     .window {
       position: absolute;
@@ -59,41 +97,9 @@
       border-radius: 12px;
       box-shadow: 0 10px 30px #0008;
       overflow: hidden;
-      text-align: left;
       z-index: 10;
       display: flex;
       flex-direction: column;
-    }
-
-    .window-header {
-      background: #383838;
-      padding: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: grab;
-      user-select: none;
-      touch-action: none;
-      flex-shrink: 0;
-    }
-
-    .window-header:active {
-      cursor: grabbing;
-    }
-
-    .window-buttons {
-      display: flex;
-      gap: 5px;
-    }
-
-    .minimize {
-      background: #e6b93d;
-      color: black;
-    }
-
-    .close {
-      background: #ff4545;
-      color: white;
     }
 
     .window-content {
@@ -104,31 +110,27 @@
       min-height: 0;
     }
 
-    .window-content h3 {
-      color: #00ff99;
-    }
-
-    /* SCROLLBAR */
-
+    .main-content::-webkit-scrollbar,
     .window-content::-webkit-scrollbar {
       width: 8px;
     }
 
+    .main-content::-webkit-scrollbar-track,
     .window-content::-webkit-scrollbar-track {
       background: #292929;
     }
 
+    .main-content::-webkit-scrollbar-thumb,
     .window-content::-webkit-scrollbar-thumb {
       background: #484848;
       border-radius: 10px;
       border: 2px solid #292929;
     }
 
+    .main-content::-webkit-scrollbar-thumb:hover,
     .window-content::-webkit-scrollbar-thumb:hover {
       background: #606060;
     }
-
-    /* RESIZE HANDLE */
 
     .resize-handle {
       position: absolute;
@@ -138,7 +140,6 @@
       right: 0;
       cursor: nwse-resize;
       touch-action: none;
-      z-index: 5;
       background: linear-gradient(
         135deg,
         transparent 50%,
@@ -166,9 +167,18 @@
       );
     }
 
-    .window.minimized {
-      display: none;
+    .minimized { display: none !important; }
+
+    .maximized {
+      left: 0 !important;
+      top: 0 !important;
+      width: 100% !important;
+      height: calc(100vh - 55px) !important;
+      transform: none !important;
+      border-radius: 0;
     }
+
+    .maximized .resize-handle { display: none; }
 
     /* TASKBAR */
 
@@ -191,120 +201,76 @@
     #taskbar-label {
       color: #888;
       font-size: 12px;
-      margin-right: 5px;
     }
 
     #taskbar-windows {
       display: flex;
-      align-items: center;
-      justify-content: center;
       gap: 8px;
       flex-wrap: wrap;
+      justify-content: center;
     }
 
     .taskbar-item {
       background: #383838;
       color: white;
       border: 1px solid #484848;
-      border-radius: 7px;
       padding: 9px 14px;
       min-width: 85px;
-      transition: background 0.15s;
     }
 
-    .taskbar-item:hover {
-      background: #505050;
-    }
+    .taskbar-item:hover { background: #505050; }
 
     .taskbar-item.active {
-      background: #454545;
       border-bottom: 3px solid #00ff99;
     }
 
-    .taskbar-item.minimized-item {
-      opacity: 0.6;
-    }
+    .taskbar-item.minimized-item { opacity: .6; }
 
     .empty-taskbar {
       color: #777;
       font-size: 12px;
     }
-
   </style>
 </head>
 
 <body>
 
-  <div class="main">
-    <h2>Hello Ashwin!</h2>
-    <p>My first Chrome extension works!</p>
-    <button id="openBtn">Click Me</button>
-  </div>
+  <div class="main" id="mainWindow">
+    <div class="main-header">
+      <strong>Test Pop-up</strong>
+      <div class="window-buttons">
+        <button class="minimize">−</button>
+        <button class="maximize">□</button>
+        <button class="close">×</button>
+      </div>
+    </div>
 
-  <!-- TASKBAR -->
+    <div class="main-content">
+      <h2>Hello Ashwin!</h2>
+      <p>My first Chrome extension works!</p>
+      <button id="openBtn">Click Me</button>
+    </div>
+
+    <div class="resize-handle"></div>
+  </div>
 
   <div id="taskbar">
     <span id="taskbar-label">WINDOWS</span>
-    <div id="taskbar-windows">
-      <span class="empty-taskbar">No open windows</span>
-    </div>
+    <div id="taskbar-windows"></div>
   </div>
 
   <script>
-
     let windowCount = 0;
     let highestZ = 10;
 
-    const taskbarWindows =
-      document.getElementById("taskbar-windows");
+    const mainWindow = document.getElementById("mainWindow");
+    const taskbarWindows = document.getElementById("taskbar-windows");
+    const windows = new Map();
 
-    const openWindows = new Map();
+    windows.set("main", mainWindow);
 
-    function updateTaskbar() {
-      taskbarWindows.innerHTML = "";
-
-      if (openWindows.size === 0) {
-        taskbarWindows.innerHTML =
-          '<span class="empty-taskbar">No open windows</span>';
-        return;
-      }
-
-      openWindows.forEach((win, id) => {
-
-        const btn = document.createElement("button");
-
-        btn.className = "taskbar-item";
-        btn.textContent = "Window " + id;
-
-        if (win.classList.contains("minimized")) {
-          btn.classList.add("minimized-item");
-        }
-
-        if (
-          !win.classList.contains("minimized") &&
-          Number(win.style.zIndex) === highestZ
-        ) {
-          btn.classList.add("active");
-        }
-
-        btn.onclick = function() {
-
-          if (win.classList.contains("minimized")) {
-            win.classList.remove("minimized");
-
-            const minimizeBtn =
-              win.querySelector(".minimize");
-
-            minimizeBtn.textContent = "−";
-          }
-
-          bringToFront(win);
-          updateTaskbar();
-        };
-
-        taskbarWindows.appendChild(btn);
-
-      });
+    function isVisible(win) {
+      return !win.classList.contains("minimized");
     }
 
     function bringToFront(win) {
@@ -313,217 +279,207 @@
       updateTaskbar();
     }
 
-    // CREATE WINDOW
+    function updateTaskbar() {
+      taskbarWindows.innerHTML = "";
 
-    document.getElementById("openBtn").onclick = function() {
+      windows.forEach((win, id) => {
+        const btn = document.createElement("button");
+        btn.className = "taskbar-item";
+        btn.textContent = id === "main" ? "Test Pop-up" : "Window " + id;
 
-      windowCount++;
+        if (!isVisible(win)) {
+          btn.classList.add("minimized-item");
+        }
 
-      const id = windowCount;
+        if (isVisible(win) && Number(win.style.zIndex) === highestZ) {
+          btn.classList.add("active");
+        }
 
-      const win = document.createElement("div");
+        btn.onclick = () => {
+          if (win.classList.contains("minimized")) {
+            win.classList.remove("minimized");
+          } else if (Number(win.style.zIndex) === highestZ) {
+            win.classList.add("minimized");
+          }
 
-      win.className = "window";
+          if (isVisible(win)) bringToFront(win);
+          updateTaskbar();
+        };
 
-      const offset = (id - 1) % 8;
-
-      win.style.left = (30 + offset * 25) + "px";
-      win.style.top = (30 + offset * 25) + "px";
-
-      win.style.zIndex = ++highestZ;
-
-      win.innerHTML = `
-        <div class="window-header">
-
-          <strong>Window ${id}</strong>
-
-          <div class="window-buttons">
-            <button class="minimize">−</button>
-            <button class="close">×</button>
-          </div>
-
-        </div>
-
-        <div class="window-content">
-          <h3>Hello!</h3>
-          <p>This is window ${id}.</p>
-          <p>You can move, resize, minimize and close me!</p>
-        </div>
-
-        <div class="resize-handle"></div>
-      `;
-
-      document.body.appendChild(win);
-
-      openWindows.set(id, win);
-
-      const header =
-        win.querySelector(".window-header");
-
-      const minimizeBtn =
-        win.querySelector(".minimize");
-
-      const closeBtn =
-        win.querySelector(".close");
-
-      const resizeHandle =
-        win.querySelector(".resize-handle");
-
-      // WINDOW FOCUS
-
-      win.addEventListener("pointerdown", function() {
-        bringToFront(win);
+        taskbarWindows.appendChild(btn);
       });
+    }
+
+    function setupWindow(win, id) {
+      const header = win.querySelector(".main-header, .window-header");
+      const minimizeBtn = win.querySelector(".minimize");
+      const maximizeBtn = win.querySelector(".maximize");
+      const closeBtn = win.querySelector(".close");
+      const resizeHandle = win.querySelector(".resize-handle");
+
+      let savedBounds = null;
+
+      win.addEventListener("pointerdown", () => bringToFront(win));
+
+      minimizeBtn.onclick = (e) => {
+        e.stopPropagation();
+        win.classList.add("minimized");
+        updateTaskbar();
+      };
+
+      maximizeBtn.onclick = (e) => {
+        e.stopPropagation();
+
+        if (!win.classList.contains("maximized")) {
+          savedBounds = {
+            left: win.style.left,
+            top: win.style.top,
+            width: win.style.width,
+            height: win.style.height,
+            transform: win.style.transform
+          };
+          win.classList.add("maximized");
+        } else {
+          win.classList.remove("maximized");
+          if (savedBounds) {
+            Object.assign(win.style, savedBounds);
+          }
+        }
+
+        bringToFront(win);
+      };
+
+      closeBtn.onclick = (e) => {
+        e.stopPropagation();
+
+        if (id === "main") {
+          win.classList.add("minimized");
+        } else {
+          win.remove();
+          windows.delete(id);
+        }
+
+        updateTaskbar();
+      };
 
       // DRAGGING
 
       let dragging = false;
+      let startX, startY, originalX, originalY;
 
-      let startX, startY;
-      let originalX, originalY;
-
-      header.addEventListener("pointerdown", function(e) {
-
-        if (e.target.closest("button")) return;
+      header.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button") || win.classList.contains("maximized")) return;
 
         dragging = true;
-
         header.setPointerCapture(e.pointerId);
 
         startX = e.clientX;
         startY = e.clientY;
-
         originalX = win.offsetLeft;
         originalY = win.offsetTop;
-
       });
 
-      header.addEventListener("pointermove", function(e) {
-
+      header.addEventListener("pointermove", (e) => {
         if (!dragging) return;
 
-        let newX =
-          originalX + e.clientX - startX;
+        let x = originalX + e.clientX - startX;
+        let y = originalY + e.clientY - startY;
 
-        let newY =
-          originalY + e.clientY - startY;
+        x = Math.max(0, Math.min(x, innerWidth - win.offsetWidth));
+        y = Math.max(0, Math.min(y, innerHeight - 55 - win.offsetHeight));
 
-        const maxY =
-          window.innerHeight - 55 - win.offsetHeight;
-
-        newX = Math.max(
-          0,
-          Math.min(newX, window.innerWidth - win.offsetWidth)
-        );
-
-        newY = Math.max(
-          0,
-          Math.min(newY, maxY)
-        );
-
-        win.style.left = newX + "px";
-        win.style.top = newY + "px";
-
+        win.style.left = x + "px";
+        win.style.top = y + "px";
       });
 
-      header.addEventListener("pointerup", function() {
-        dragging = false;
-      });
+      header.addEventListener("pointerup", () => dragging = false);
+      header.addEventListener("pointercancel", () => dragging = false);
 
-      header.addEventListener("pointercancel", function() {
-        dragging = false;
-      });
-
-      // MINIMIZE
-
-      minimizeBtn.onclick = function() {
-
-        win.classList.add("minimized");
-
-        minimizeBtn.textContent = "+";
-
-        updateTaskbar();
-
-      };
-
-      // CLOSE
-
-      closeBtn.onclick = function() {
-
-        win.remove();
-
-        openWindows.delete(id);
-
-        updateTaskbar();
-
-      };
-
-      // RESIZE
+      // RESIZING
 
       let resizing = false;
+      let resizeX, resizeY, originalWidth, originalHeight;
 
-      let resizeStartX, resizeStartY;
-      let originalWidth, originalHeight;
-
-      resizeHandle.addEventListener("pointerdown", function(e) {
+      resizeHandle.addEventListener("pointerdown", (e) => {
+        if (win.classList.contains("maximized")) return;
 
         e.preventDefault();
         e.stopPropagation();
 
         resizing = true;
-
         resizeHandle.setPointerCapture(e.pointerId);
 
-        resizeStartX = e.clientX;
-        resizeStartY = e.clientY;
-
+        resizeX = e.clientX;
+        resizeY = e.clientY;
         originalWidth = win.offsetWidth;
         originalHeight = win.offsetHeight;
 
         bringToFront(win);
-
       });
 
-      resizeHandle.addEventListener("pointermove", function(e) {
-
+      resizeHandle.addEventListener("pointermove", (e) => {
         if (!resizing) return;
 
-        const maxWidth =
-          window.innerWidth - win.offsetLeft;
-
-        const maxHeight =
-          window.innerHeight - 55 - win.offsetTop;
-
-        const newWidth =
-          originalWidth + e.clientX - resizeStartX;
-
-        const newHeight =
-          originalHeight + e.clientY - resizeStartY;
+        const maxWidth = innerWidth - win.offsetLeft;
+        const maxHeight = innerHeight - 55 - win.offsetTop;
 
         win.style.width = Math.max(
           180,
-          Math.min(newWidth, maxWidth)
+          Math.min(originalWidth + e.clientX - resizeX, maxWidth)
         ) + "px";
 
         win.style.height = Math.max(
           100,
-          Math.min(newHeight, maxHeight)
+          Math.min(originalHeight + e.clientY - resizeY, maxHeight)
         ) + "px";
-
       });
 
-      resizeHandle.addEventListener("pointerup", function() {
-        resizing = false;
-      });
+      resizeHandle.addEventListener("pointerup", () => resizing = false);
+      resizeHandle.addEventListener("pointercancel", () => resizing = false);
+    }
 
-      resizeHandle.addEventListener("pointercancel", function() {
-        resizing = false;
-      });
+    // SET UP MAIN POPUP
 
-      updateTaskbar();
+    setupWindow(mainWindow, "main");
 
+    // CREATE OTHER WINDOWS
+
+    document.getElementById("openBtn").onclick = () => {
+      windowCount++;
+      const id = windowCount;
+
+      const win = document.createElement("div");
+      win.className = "window";
+
+      const offset = (id - 1) % 8;
+      win.style.left = (30 + offset * 25) + "px";
+      win.style.top = (30 + offset * 25) + "px";
+      win.style.zIndex = ++highestZ;
+
+      win.innerHTML = `
+        <div class="window-header">
+          <strong>Window ${id}</strong>
+          <div class="window-buttons">
+            <button class="minimize">−</button>
+            <button class="maximize">□</button>
+            <button class="close">×</button>
+          </div>
+        </div>
+        <div class="window-content">
+          <h3>Hello!</h3>
+          <p>This is window ${id}.</p>
+          <p>You can move, resize, minimize, maximize and close me!</p>
+        </div>
+        <div class="resize-handle"></div>
+      `;
+
+      document.body.appendChild(win);
+      windows.set(id, win);
+      setupWindow(win, id);
+      bringToFront(win);
     };
 
+    updateTaskbar();
   </script>
 
 </body>
