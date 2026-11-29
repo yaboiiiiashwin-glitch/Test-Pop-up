@@ -16,7 +16,7 @@
       color: white;
       font-family: Arial, sans-serif;
       text-align: center;
-      padding: 50px 15px;
+      padding: 50px 15px 80px;
       overflow: hidden;
     }
 
@@ -45,6 +45,8 @@
       color: #111;
       padding: 11px 20px;
     }
+
+    /* WINDOWS */
 
     .window {
       position: absolute;
@@ -106,7 +108,7 @@
       color: #00ff99;
     }
 
-    /* Custom scrollbar */
+    /* SCROLLBAR */
 
     .window-content::-webkit-scrollbar {
       width: 8px;
@@ -114,7 +116,6 @@
 
     .window-content::-webkit-scrollbar-track {
       background: #292929;
-      border-radius: 10px;
     }
 
     .window-content::-webkit-scrollbar-thumb {
@@ -127,7 +128,7 @@
       background: #606060;
     }
 
-    /* Custom resize handle */
+    /* RESIZE HANDLE */
 
     .resize-handle {
       position: absolute;
@@ -138,44 +139,97 @@
       cursor: nwse-resize;
       touch-action: none;
       z-index: 5;
-      background:
-        linear-gradient(
-          135deg,
-          transparent 50%,
-          #666 50%,
-          #666 58%,
-          transparent 58%,
-          transparent 68%,
-          #666 68%,
-          #666 76%,
-          transparent 76%
-        );
+      background: linear-gradient(
+        135deg,
+        transparent 50%,
+        #666 50%,
+        #666 58%,
+        transparent 58%,
+        transparent 68%,
+        #666 68%,
+        #666 76%,
+        transparent 76%
+      );
     }
 
     .resize-handle:hover {
-      background:
-        linear-gradient(
-          135deg,
-          transparent 50%,
-          #00cc88 50%,
-          #00cc88 58%,
-          transparent 58%,
-          transparent 68%,
-          #00cc88 68%,
-          #00cc88 76%,
-          transparent 76%
-        );
+      background: linear-gradient(
+        135deg,
+        transparent 50%,
+        #00cc88 50%,
+        #00cc88 58%,
+        transparent 58%,
+        transparent 68%,
+        #00cc88 68%,
+        #00cc88 76%,
+        transparent 76%
+      );
     }
 
     .window.minimized {
-      height: auto !important;
-      min-height: 0;
-    }
-
-    .window.minimized .window-content,
-    .window.minimized .resize-handle {
       display: none;
     }
+
+    /* TASKBAR */
+
+    #taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      min-height: 55px;
+      background: #242424;
+      border-top: 1px solid #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      z-index: 999999;
+    }
+
+    #taskbar-label {
+      color: #888;
+      font-size: 12px;
+      margin-right: 5px;
+    }
+
+    #taskbar-windows {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .taskbar-item {
+      background: #383838;
+      color: white;
+      border: 1px solid #484848;
+      border-radius: 7px;
+      padding: 9px 14px;
+      min-width: 85px;
+      transition: background 0.15s;
+    }
+
+    .taskbar-item:hover {
+      background: #505050;
+    }
+
+    .taskbar-item.active {
+      background: #454545;
+      border-bottom: 3px solid #00ff99;
+    }
+
+    .taskbar-item.minimized-item {
+      opacity: 0.6;
+    }
+
+    .empty-taskbar {
+      color: #777;
+      font-size: 12px;
+    }
+
   </style>
 </head>
 
@@ -187,35 +241,112 @@
     <button id="openBtn">Click Me</button>
   </div>
 
+  <!-- TASKBAR -->
+
+  <div id="taskbar">
+    <span id="taskbar-label">WINDOWS</span>
+    <div id="taskbar-windows">
+      <span class="empty-taskbar">No open windows</span>
+    </div>
+  </div>
+
   <script>
+
     let windowCount = 0;
     let highestZ = 10;
 
+    const taskbarWindows =
+      document.getElementById("taskbar-windows");
+
+    const openWindows = new Map();
+
+    function updateTaskbar() {
+      taskbarWindows.innerHTML = "";
+
+      if (openWindows.size === 0) {
+        taskbarWindows.innerHTML =
+          '<span class="empty-taskbar">No open windows</span>';
+        return;
+      }
+
+      openWindows.forEach((win, id) => {
+
+        const btn = document.createElement("button");
+
+        btn.className = "taskbar-item";
+        btn.textContent = "Window " + id;
+
+        if (win.classList.contains("minimized")) {
+          btn.classList.add("minimized-item");
+        }
+
+        if (
+          !win.classList.contains("minimized") &&
+          Number(win.style.zIndex) === highestZ
+        ) {
+          btn.classList.add("active");
+        }
+
+        btn.onclick = function() {
+
+          if (win.classList.contains("minimized")) {
+            win.classList.remove("minimized");
+
+            const minimizeBtn =
+              win.querySelector(".minimize");
+
+            minimizeBtn.textContent = "−";
+          }
+
+          bringToFront(win);
+          updateTaskbar();
+        };
+
+        taskbarWindows.appendChild(btn);
+
+      });
+    }
+
+    function bringToFront(win) {
+      highestZ++;
+      win.style.zIndex = highestZ;
+      updateTaskbar();
+    }
+
+    // CREATE WINDOW
+
     document.getElementById("openBtn").onclick = function() {
+
       windowCount++;
 
+      const id = windowCount;
+
       const win = document.createElement("div");
+
       win.className = "window";
 
-      const offset = (windowCount - 1) % 8;
+      const offset = (id - 1) % 8;
 
       win.style.left = (30 + offset * 25) + "px";
       win.style.top = (30 + offset * 25) + "px";
+
       win.style.zIndex = ++highestZ;
 
       win.innerHTML = `
         <div class="window-header">
-          <strong>Window ${windowCount}</strong>
+
+          <strong>Window ${id}</strong>
 
           <div class="window-buttons">
             <button class="minimize">−</button>
             <button class="close">×</button>
           </div>
+
         </div>
 
         <div class="window-content">
           <h3>Hello!</h3>
-          <p>This is window ${windowCount}.</p>
+          <p>This is window ${id}.</p>
           <p>You can move, resize, minimize and close me!</p>
         </div>
 
@@ -224,52 +355,75 @@
 
       document.body.appendChild(win);
 
-      const header = win.querySelector(".window-header");
-      const minimizeBtn = win.querySelector(".minimize");
-      const closeBtn = win.querySelector(".close");
-      const resizeHandle = win.querySelector(".resize-handle");
+      openWindows.set(id, win);
 
-      // Bring window to front
+      const header =
+        win.querySelector(".window-header");
+
+      const minimizeBtn =
+        win.querySelector(".minimize");
+
+      const closeBtn =
+        win.querySelector(".close");
+
+      const resizeHandle =
+        win.querySelector(".resize-handle");
+
+      // WINDOW FOCUS
 
       win.addEventListener("pointerdown", function() {
-        win.style.zIndex = ++highestZ;
+        bringToFront(win);
       });
 
-      // Drag window
+      // DRAGGING
 
       let dragging = false;
-      let startX, startY, originalX, originalY;
+
+      let startX, startY;
+      let originalX, originalY;
 
       header.addEventListener("pointerdown", function(e) {
+
         if (e.target.closest("button")) return;
 
         dragging = true;
+
         header.setPointerCapture(e.pointerId);
 
         startX = e.clientX;
         startY = e.clientY;
+
         originalX = win.offsetLeft;
         originalY = win.offsetTop;
+
       });
 
       header.addEventListener("pointermove", function(e) {
+
         if (!dragging) return;
 
-        let newX = originalX + e.clientX - startX;
-        let newY = originalY + e.clientY - startY;
+        let newX =
+          originalX + e.clientX - startX;
 
-        newX = Math.max(0, Math.min(
-          newX,
-          window.innerWidth - win.offsetWidth
-        ));
+        let newY =
+          originalY + e.clientY - startY;
 
-        newY = Math.max(0, Math.min(
-          newY,
-          window.innerHeight - win.offsetHeight
-        ));
+        const maxY =
+          window.innerHeight - 55 - win.offsetHeight;
+
+        newX = Math.max(
+          0,
+          Math.min(newX, window.innerWidth - win.offsetWidth)
+        );
+
+        newY = Math.max(
+          0,
+          Math.min(newY, maxY)
+        );
 
         win.style.left = newX + "px";
         win.style.top = newY + "px";
+
       });
 
       header.addEventListener("pointerup", function() {
@@ -280,32 +434,44 @@
         dragging = false;
       });
 
-      // Minimize and restore
+      // MINIMIZE
 
       minimizeBtn.onclick = function() {
-        win.classList.toggle("minimized");
 
-        minimizeBtn.textContent =
-          win.classList.contains("minimized") ? "+" : "−";
+        win.classList.add("minimized");
+
+        minimizeBtn.textContent = "+";
+
+        updateTaskbar();
+
       };
 
-      // Close window
+      // CLOSE
 
       closeBtn.onclick = function() {
+
         win.remove();
+
+        openWindows.delete(id);
+
+        updateTaskbar();
+
       };
 
-      // Resize window by dragging corner
+      // RESIZE
 
       let resizing = false;
+
       let resizeStartX, resizeStartY;
       let originalWidth, originalHeight;
 
       resizeHandle.addEventListener("pointerdown", function(e) {
+
         e.preventDefault();
         e.stopPropagation();
 
         resizing = true;
+
         resizeHandle.setPointerCapture(e.pointerId);
 
         resizeStartX = e.clientX;
@@ -314,17 +480,25 @@
         originalWidth = win.offsetWidth;
         originalHeight = win.offsetHeight;
 
-        win.style.zIndex = ++highestZ;
+        bringToFront(win);
+
       });
 
       resizeHandle.addEventListener("pointermove", function(e) {
+
         if (!resizing) return;
 
-        const maxWidth = window.innerWidth - win.offsetLeft;
-        const maxHeight = window.innerHeight - win.offsetTop;
+        const maxWidth =
+          window.innerWidth - win.offsetLeft;
 
-        const newWidth = originalWidth + e.clientX - resizeStartX;
-        const newHeight = originalHeight + e.clientY - resizeStartY;
+        const maxHeight =
+          window.innerHeight - 55 - win.offsetTop;
+
+        const newWidth =
+          originalWidth + e.clientX - resizeStartX;
+
+        const newHeight =
+          originalHeight + e.clientY - resizeStartY;
 
         win.style.width = Math.max(
           180,
@@ -335,6 +509,7 @@
           100,
           Math.min(newHeight, maxHeight)
         ) + "px";
+
       });
 
       resizeHandle.addEventListener("pointerup", function() {
@@ -344,7 +519,11 @@
       resizeHandle.addEventListener("pointercancel", function() {
         resizing = false;
       });
+
+      updateTaskbar();
+
     };
+
   </script>
 
 </body>
