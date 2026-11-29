@@ -3,8 +3,11 @@
 <html>
 <head>
   <title>My Desktop</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -20,7 +23,7 @@
     .main {
       position: absolute;
       width: 300px;
-      height: 190px;
+      height: 230px;
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
@@ -84,6 +87,17 @@
       padding: 11px 20px;
     }
 
+    #floatingBtn {
+      background: #444;
+      color: white;
+      padding: 9px 12px;
+      border: 1px solid #666;
+    }
+
+    #floatingBtn:hover {
+      background: #555;
+    }
+
     /* OTHER WINDOWS */
 
     .window {
@@ -110,6 +124,8 @@
       min-height: 0;
     }
 
+    /* SCROLLBAR */
+
     .main-content::-webkit-scrollbar,
     .window-content::-webkit-scrollbar {
       width: 8px;
@@ -131,6 +147,8 @@
     .window-content::-webkit-scrollbar-thumb:hover {
       background: #606060;
     }
+
+    /* RESIZE HANDLE */
 
     .resize-handle {
       position: absolute;
@@ -167,7 +185,9 @@
       );
     }
 
-    .minimized { display: none !important; }
+    .minimized {
+      display: none !important;
+    }
 
     .maximized {
       left: 0 !important;
@@ -178,7 +198,9 @@
       border-radius: 0;
     }
 
-    .maximized .resize-handle { display: none; }
+    .maximized .resize-handle {
+      display: none;
+    }
 
     /* TASKBAR */
 
@@ -218,26 +240,58 @@
       min-width: 85px;
     }
 
-    .taskbar-item:hover { background: #505050; }
+    .taskbar-item:hover {
+      background: #505050;
+    }
 
     .taskbar-item.active {
       border-bottom: 3px solid #00ff99;
     }
 
-    .taskbar-item.minimized-item { opacity: .6; }
+    .taskbar-item.minimized-item {
+      opacity: .6;
+    }
 
-    .empty-taskbar {
-      color: #777;
-      font-size: 12px;
+    /* FLOATING WINDOW MODE */
+
+    body.floating-mode {
+      background: #181818;
+    }
+
+    .floating-mode .main {
+      left: 0;
+      top: 0;
+      transform: none;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+
+    .floating-mode #taskbar,
+    .floating-mode .main-header .maximize,
+    .floating-mode #floatingBtn {
+      display: none;
+    }
+
+    .floating-mode .main-content {
+      padding: 10px;
+    }
+
+    .floating-mode .resize-handle {
+      display: none;
     }
   </style>
 </head>
 
 <body>
 
+  <!-- MAIN POPUP -->
+
   <div class="main" id="mainWindow">
+
     <div class="main-header">
       <strong>Test Pop-up</strong>
+
       <div class="window-buttons">
         <button class="minimize">−</button>
         <button class="maximize">□</button>
@@ -247,12 +301,23 @@
 
     <div class="main-content">
       <h2>Hello Ashwin!</h2>
+
       <p>My first Chrome extension works!</p>
+
       <button id="openBtn">Click Me</button>
+
+      <br><br>
+
+      <button id="floatingBtn">
+        Open Floating Window
+      </button>
     </div>
 
     <div class="resize-handle"></div>
+
   </div>
+
+  <!-- TASKBAR -->
 
   <div id="taskbar">
     <span id="taskbar-label">WINDOWS</span>
@@ -260,11 +325,39 @@
   </div>
 
   <script>
+
+    // FLOATING MODE CHECK
+
+    const floatingMode =
+      new URLSearchParams(window.location.search).has("floating");
+
+    if (floatingMode) {
+      document.body.classList.add("floating-mode");
+    }
+
+    // FLOATING WINDOW BUTTON
+
+    document.getElementById("floatingBtn").onclick = function() {
+
+      const popup = window.open(
+        window.location.pathname + "?floating=1",
+        "MyFloatingWindow",
+        "width=400,height=350,left=100,top=100,resizable=yes"
+      );
+
+      if (!popup) {
+        alert("Popup blocked by your browser.");
+      }
+    };
+
+    // WINDOW SYSTEM
+
     let windowCount = 0;
     let highestZ = 10;
 
     const mainWindow = document.getElementById("mainWindow");
     const taskbarWindows = document.getElementById("taskbar-windows");
+
     const windows = new Map();
 
     windows.set("main", mainWindow);
@@ -280,38 +373,55 @@
     }
 
     function updateTaskbar() {
+
       taskbarWindows.innerHTML = "";
 
       windows.forEach((win, id) => {
+
         const btn = document.createElement("button");
+
         btn.className = "taskbar-item";
-        btn.textContent = id === "main" ? "Test Pop-up" : "Window " + id;
+
+        btn.textContent =
+          id === "main" ? "Test Pop-up" : "Window " + id;
 
         if (!isVisible(win)) {
           btn.classList.add("minimized-item");
         }
 
-        if (isVisible(win) && Number(win.style.zIndex) === highestZ) {
+        if (
+          isVisible(win) &&
+          Number(win.style.zIndex) === highestZ
+        ) {
           btn.classList.add("active");
         }
 
         btn.onclick = () => {
+
           if (win.classList.contains("minimized")) {
             win.classList.remove("minimized");
+            bringToFront(win);
           } else if (Number(win.style.zIndex) === highestZ) {
             win.classList.add("minimized");
+          } else {
+            bringToFront(win);
           }
 
-          if (isVisible(win)) bringToFront(win);
           updateTaskbar();
         };
 
         taskbarWindows.appendChild(btn);
+
       });
     }
 
+    // SET UP WINDOWS
+
     function setupWindow(win, id) {
-      const header = win.querySelector(".main-header, .window-header");
+
+      const header =
+        win.querySelector(".main-header, .window-header");
+
       const minimizeBtn = win.querySelector(".minimize");
       const maximizeBtn = win.querySelector(".maximize");
       const closeBtn = win.querySelector(".close");
@@ -319,7 +429,11 @@
 
       let savedBounds = null;
 
-      win.addEventListener("pointerdown", () => bringToFront(win));
+      win.addEventListener("pointerdown", () => {
+        bringToFront(win);
+      });
+
+      // MINIMIZE
 
       minimizeBtn.onclick = (e) => {
         e.stopPropagation();
@@ -327,10 +441,14 @@
         updateTaskbar();
       };
 
+      // MAXIMIZE
+
       maximizeBtn.onclick = (e) => {
+
         e.stopPropagation();
 
         if (!win.classList.contains("maximized")) {
+
           savedBounds = {
             left: win.style.left,
             top: win.style.top,
@@ -338,9 +456,13 @@
             height: win.style.height,
             transform: win.style.transform
           };
+
           win.classList.add("maximized");
+
         } else {
+
           win.classList.remove("maximized");
+
           if (savedBounds) {
             Object.assign(win.style, savedBounds);
           }
@@ -349,7 +471,10 @@
         bringToFront(win);
       };
 
+      // CLOSE
+
       closeBtn.onclick = (e) => {
+
         e.stopPropagation();
 
         if (id === "main") {
@@ -365,52 +490,78 @@
       // DRAGGING
 
       let dragging = false;
-      let startX, startY, originalX, originalY;
+
+      let startX, startY;
+      let originalX, originalY;
 
       header.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button") || win.classList.contains("maximized")) return;
+
+        if (
+          e.target.closest("button") ||
+          win.classList.contains("maximized")
+        ) return;
 
         dragging = true;
+
         header.setPointerCapture(e.pointerId);
 
         startX = e.clientX;
         startY = e.clientY;
+
         originalX = win.offsetLeft;
         originalY = win.offsetTop;
       });
 
       header.addEventListener("pointermove", (e) => {
+
         if (!dragging) return;
 
         let x = originalX + e.clientX - startX;
         let y = originalY + e.clientY - startY;
 
-        x = Math.max(0, Math.min(x, innerWidth - win.offsetWidth));
-        y = Math.max(0, Math.min(y, innerHeight - 55 - win.offsetHeight));
+        x = Math.max(
+          0,
+          Math.min(x, innerWidth - win.offsetWidth)
+        );
+
+        y = Math.max(
+          0,
+          Math.min(y, innerHeight - 55 - win.offsetHeight)
+        );
 
         win.style.left = x + "px";
         win.style.top = y + "px";
       });
 
-      header.addEventListener("pointerup", () => dragging = false);
-      header.addEventListener("pointercancel", () => dragging = false);
+      header.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+
+      header.addEventListener("pointercancel", () => {
+        dragging = false;
+      });
 
       // RESIZING
 
       let resizing = false;
-      let resizeX, resizeY, originalWidth, originalHeight;
+
+      let resizeX, resizeY;
+      let originalWidth, originalHeight;
 
       resizeHandle.addEventListener("pointerdown", (e) => {
+
         if (win.classList.contains("maximized")) return;
 
         e.preventDefault();
         e.stopPropagation();
 
         resizing = true;
+
         resizeHandle.setPointerCapture(e.pointerId);
 
         resizeX = e.clientX;
         resizeY = e.clientY;
+
         originalWidth = win.offsetWidth;
         originalHeight = win.offsetHeight;
 
@@ -418,6 +569,7 @@
       });
 
       resizeHandle.addEventListener("pointermove", (e) => {
+
         if (!resizing) return;
 
         const maxWidth = innerWidth - win.offsetLeft;
@@ -425,61 +577,86 @@
 
         win.style.width = Math.max(
           180,
-          Math.min(originalWidth + e.clientX - resizeX, maxWidth)
+          Math.min(
+            originalWidth + e.clientX - resizeX,
+            maxWidth
+          )
         ) + "px";
 
         win.style.height = Math.max(
           100,
-          Math.min(originalHeight + e.clientY - resizeY, maxHeight)
+          Math.min(
+            originalHeight + e.clientY - resizeY,
+            maxHeight
+          )
         ) + "px";
       });
 
-      resizeHandle.addEventListener("pointerup", () => resizing = false);
-      resizeHandle.addEventListener("pointercancel", () => resizing = false);
+      resizeHandle.addEventListener("pointerup", () => {
+        resizing = false;
+      });
+
+      resizeHandle.addEventListener("pointercancel", () => {
+        resizing = false;
+      });
     }
 
-    // SET UP MAIN POPUP
+    // INITIALIZE MAIN POPUP
 
     setupWindow(mainWindow, "main");
 
-    // CREATE OTHER WINDOWS
+    // CREATE NEW WINDOWS
 
     document.getElementById("openBtn").onclick = () => {
+
       windowCount++;
+
       const id = windowCount;
 
       const win = document.createElement("div");
+
       win.className = "window";
 
       const offset = (id - 1) % 8;
+
       win.style.left = (30 + offset * 25) + "px";
       win.style.top = (30 + offset * 25) + "px";
+
       win.style.zIndex = ++highestZ;
 
       win.innerHTML = `
         <div class="window-header">
+
           <strong>Window ${id}</strong>
+
           <div class="window-buttons">
             <button class="minimize">−</button>
             <button class="maximize">□</button>
             <button class="close">×</button>
           </div>
+
         </div>
+
         <div class="window-content">
           <h3>Hello!</h3>
           <p>This is window ${id}.</p>
           <p>You can move, resize, minimize, maximize and close me!</p>
         </div>
+
         <div class="resize-handle"></div>
       `;
 
       document.body.appendChild(win);
+
       windows.set(id, win);
+
       setupWindow(win, id);
+
       bringToFront(win);
     };
 
     updateTaskbar();
+
   </script>
 
 </body>
