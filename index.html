@@ -2,42 +2,181 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>My First Extension</title>
+  <title>My Extension</title>
+
   <style>
-    body {
-      background: #181818;
-      color: white;
-      font-family: Arial;
-      text-align: center;
-      padding: 60px;
+    * {
+      box-sizing: border-box;
     }
 
-    .popup {
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #181818;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 50px 15px;
+      overflow: hidden;
+    }
+
+    .main {
       background: #292929;
-      padding: 30px;
+      width: 300px;
+      padding: 25px;
       border-radius: 15px;
-      max-width: 300px;
       margin: auto;
     }
 
-    h2 { color: #00ff99; }
+    h2 {
+      color: #00ff99;
+    }
 
     button {
-      background: #00ff99;
       border: none;
-      padding: 12px 24px;
       border-radius: 8px;
+      padding: 11px 20px;
       cursor: pointer;
+      font-weight: bold;
+    }
+
+    #openBtn {
+      background: #00ff99;
+      color: #111;
+    }
+
+    .window {
+      position: absolute;
+      width: 260px;
+      background: #292929;
+      border: 1px solid #444;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px #0008;
+      overflow: hidden;
+      text-align: left;
+      z-index: 10;
+    }
+
+    .window-header {
+      background: #383838;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .window-header:active {
+      cursor: grabbing;
+    }
+
+    .close {
+      background: #ff4545;
+      color: white;
+      padding: 4px 9px;
+      border-radius: 5px;
+    }
+
+    .window-content {
+      padding: 20px;
+      text-align: center;
+    }
+
+    .window-content p {
+      color: #ccc;
     }
   </style>
 </head>
+
 <body>
-  <div class="popup">
+
+  <div class="main">
     <h2>Hello Ashwin!</h2>
     <p>My first Chrome extension works!</p>
-    <button onclick="alert('It works!')">
-      Click Me
-    </button>
+    <button id="openBtn">Click Me</button>
   </div>
+
+  <script>
+    let windowCount = 0;
+    let highestZ = 10;
+
+    document.getElementById("openBtn").onclick = function() {
+      windowCount++;
+
+      const win = document.createElement("div");
+      win.className = "window";
+
+      const offset = (windowCount - 1) % 8;
+
+      win.style.left = (30 + offset * 20) + "px";
+      win.style.top = (30 + offset * 20) + "px";
+      win.style.zIndex = ++highestZ;
+
+      win.innerHTML = `
+        <div class="window-header">
+          <strong>Draggable Box</strong>
+          <button class="close">X</button>
+        </div>
+
+        <div class="window-content">
+          <h3 style="color:#00ff99">Hello!</h3>
+          <p>You can drag this box around.</p>
+        </div>
+      `;
+
+      document.body.appendChild(win);
+
+      const header = win.querySelector(".window-header");
+      const closeBtn = win.querySelector(".close");
+
+      let dragging = false;
+      let startX, startY, originalX, originalY;
+
+      header.addEventListener("pointerdown", function(e) {
+        if (e.target.closest(".close")) return;
+
+        dragging = true;
+        header.setPointerCapture(e.pointerId);
+
+        win.style.zIndex = ++highestZ;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        originalX = win.offsetLeft;
+        originalY = win.offsetTop;
+      });
+
+      header.addEventListener("pointermove", function(e) {
+        if (!dragging) return;
+
+        let newX = originalX + e.clientX - startX;
+        let newY = originalY + e.clientY - startY;
+
+        newX = Math.max(0, Math.min(newX,
+          window.innerWidth - win.offsetWidth));
+
+        newY = Math.max(0, Math.min(newY,
+          window.innerHeight - win.offsetHeight));
+
+        win.style.left = newX + "px";
+        win.style.top = newY + "px";
+      });
+
+      header.addEventListener("pointerup", function() {
+        dragging = false;
+      });
+
+      header.addEventListener("pointercancel", function() {
+        dragging = false;
+      });
+
+      closeBtn.onclick = function() {
+        win.remove();
+      };
+    };
+  </script>
+
 </body>
 </html>
