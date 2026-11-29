@@ -51,15 +51,16 @@
       width: 280px;
       height: 190px;
       min-width: 180px;
-      min-height: 90px;
+      min-height: 100px;
       background: #292929;
       border: 1px solid #444;
       border-radius: 12px;
       box-shadow: 0 10px 30px #0008;
-      overflow: auto;
-      resize: both;
+      overflow: hidden;
       text-align: left;
       z-index: 10;
+      display: flex;
+      flex-direction: column;
     }
 
     .window-header {
@@ -71,9 +72,7 @@
       cursor: grab;
       user-select: none;
       touch-action: none;
-      position: sticky;
-      top: 0;
-      z-index: 2;
+      flex-shrink: 0;
     }
 
     .window-header:active {
@@ -98,20 +97,83 @@
     .window-content {
       padding: 15px;
       text-align: center;
+      overflow: auto;
+      flex: 1;
+      min-height: 0;
     }
 
     .window-content h3 {
       color: #00ff99;
     }
 
+    /* Custom scrollbar */
+
+    .window-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .window-content::-webkit-scrollbar-track {
+      background: #292929;
+      border-radius: 10px;
+    }
+
+    .window-content::-webkit-scrollbar-thumb {
+      background: #484848;
+      border-radius: 10px;
+      border: 2px solid #292929;
+    }
+
+    .window-content::-webkit-scrollbar-thumb:hover {
+      background: #606060;
+    }
+
+    /* Custom resize handle */
+
+    .resize-handle {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      bottom: 0;
+      right: 0;
+      cursor: nwse-resize;
+      touch-action: none;
+      z-index: 5;
+      background:
+        linear-gradient(
+          135deg,
+          transparent 50%,
+          #666 50%,
+          #666 58%,
+          transparent 58%,
+          transparent 68%,
+          #666 68%,
+          #666 76%,
+          transparent 76%
+        );
+    }
+
+    .resize-handle:hover {
+      background:
+        linear-gradient(
+          135deg,
+          transparent 50%,
+          #00cc88 50%,
+          #00cc88 58%,
+          transparent 58%,
+          transparent 68%,
+          #00cc88 68%,
+          #00cc88 76%,
+          transparent 76%
+        );
+    }
+
     .window.minimized {
       height: auto !important;
       min-height: 0;
-      resize: none;
-      overflow: hidden;
     }
 
-    .window.minimized .window-content {
+    .window.minimized .window-content,
+    .window.minimized .resize-handle {
       display: none;
     }
   </style>
@@ -156,6 +218,8 @@
           <p>This is window ${windowCount}.</p>
           <p>You can move, resize, minimize and close me!</p>
         </div>
+
+        <div class="resize-handle"></div>
       `;
 
       document.body.appendChild(win);
@@ -163,13 +227,16 @@
       const header = win.querySelector(".window-header");
       const minimizeBtn = win.querySelector(".minimize");
       const closeBtn = win.querySelector(".close");
+      const resizeHandle = win.querySelector(".resize-handle");
 
       // Bring window to front
+
       win.addEventListener("pointerdown", function() {
         win.style.zIndex = ++highestZ;
       });
 
-      // Dragging
+      // Drag window
+
       let dragging = false;
       let startX, startY, originalX, originalY;
 
@@ -214,20 +281,69 @@
       });
 
       // Minimize and restore
+
       minimizeBtn.onclick = function() {
         win.classList.toggle("minimized");
 
-        if (win.classList.contains("minimized")) {
-          minimizeBtn.textContent = "+";
-        } else {
-          minimizeBtn.textContent = "−";
-        }
+        minimizeBtn.textContent =
+          win.classList.contains("minimized") ? "+" : "−";
       };
 
-      // Close
+      // Close window
+
       closeBtn.onclick = function() {
         win.remove();
       };
+
+      // Resize window by dragging corner
+
+      let resizing = false;
+      let resizeStartX, resizeStartY;
+      let originalWidth, originalHeight;
+
+      resizeHandle.addEventListener("pointerdown", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        resizing = true;
+        resizeHandle.setPointerCapture(e.pointerId);
+
+        resizeStartX = e.clientX;
+        resizeStartY = e.clientY;
+
+        originalWidth = win.offsetWidth;
+        originalHeight = win.offsetHeight;
+
+        win.style.zIndex = ++highestZ;
+      });
+
+      resizeHandle.addEventListener("pointermove", function(e) {
+        if (!resizing) return;
+
+        const maxWidth = window.innerWidth - win.offsetLeft;
+        const maxHeight = window.innerHeight - win.offsetTop;
+
+        const newWidth = originalWidth + e.clientX - resizeStartX;
+        const newHeight = originalHeight + e.clientY - resizeStartY;
+
+        win.style.width = Math.max(
+          180,
+          Math.min(newWidth, maxWidth)
+        ) + "px";
+
+        win.style.height = Math.max(
+          100,
+          Math.min(newHeight, maxHeight)
+        ) + "px";
+      });
+
+      resizeHandle.addEventListener("pointerup", function() {
+        resizing = false;
+      });
+
+      resizeHandle.addEventListener("pointercancel", function() {
+        resizing = false;
+      });
     };
   </script>
 
