@@ -34,8 +34,8 @@
 
     button {
       border: none;
-      border-radius: 8px;
-      padding: 11px 20px;
+      border-radius: 6px;
+      padding: 7px 10px;
       cursor: pointer;
       font-weight: bold;
     }
@@ -43,49 +43,76 @@
     #openBtn {
       background: #00ff99;
       color: #111;
+      padding: 11px 20px;
     }
 
     .window {
       position: absolute;
-      width: 260px;
+      width: 280px;
+      height: 190px;
+      min-width: 180px;
+      min-height: 90px;
       background: #292929;
       border: 1px solid #444;
       border-radius: 12px;
       box-shadow: 0 10px 30px #0008;
-      overflow: hidden;
+      overflow: auto;
+      resize: both;
       text-align: left;
       z-index: 10;
     }
 
     .window-header {
       background: #383838;
-      padding: 12px;
+      padding: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       cursor: grab;
       user-select: none;
       touch-action: none;
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
 
     .window-header:active {
       cursor: grabbing;
     }
 
+    .window-buttons {
+      display: flex;
+      gap: 5px;
+    }
+
+    .minimize {
+      background: #e6b93d;
+      color: black;
+    }
+
     .close {
       background: #ff4545;
       color: white;
-      padding: 4px 9px;
-      border-radius: 5px;
     }
 
     .window-content {
-      padding: 20px;
+      padding: 15px;
       text-align: center;
     }
 
-    .window-content p {
-      color: #ccc;
+    .window-content h3 {
+      color: #00ff99;
+    }
+
+    .window.minimized {
+      height: auto !important;
+      min-height: 0;
+      resize: none;
+      overflow: hidden;
+    }
+
+    .window.minimized .window-content {
+      display: none;
     }
   </style>
 </head>
@@ -110,37 +137,47 @@
 
       const offset = (windowCount - 1) % 8;
 
-      win.style.left = (30 + offset * 20) + "px";
-      win.style.top = (30 + offset * 20) + "px";
+      win.style.left = (30 + offset * 25) + "px";
+      win.style.top = (30 + offset * 25) + "px";
       win.style.zIndex = ++highestZ;
 
       win.innerHTML = `
         <div class="window-header">
-          <strong>Draggable Box</strong>
-          <button class="close">X</button>
+          <strong>Window ${windowCount}</strong>
+
+          <div class="window-buttons">
+            <button class="minimize">−</button>
+            <button class="close">×</button>
+          </div>
         </div>
 
         <div class="window-content">
-          <h3 style="color:#00ff99">Hello!</h3>
-          <p>You can drag this box around.</p>
+          <h3>Hello!</h3>
+          <p>This is window ${windowCount}.</p>
+          <p>You can move, resize, minimize and close me!</p>
         </div>
       `;
 
       document.body.appendChild(win);
 
       const header = win.querySelector(".window-header");
+      const minimizeBtn = win.querySelector(".minimize");
       const closeBtn = win.querySelector(".close");
 
+      // Bring window to front
+      win.addEventListener("pointerdown", function() {
+        win.style.zIndex = ++highestZ;
+      });
+
+      // Dragging
       let dragging = false;
       let startX, startY, originalX, originalY;
 
       header.addEventListener("pointerdown", function(e) {
-        if (e.target.closest(".close")) return;
+        if (e.target.closest("button")) return;
 
         dragging = true;
         header.setPointerCapture(e.pointerId);
-
-        win.style.zIndex = ++highestZ;
 
         startX = e.clientX;
         startY = e.clientY;
@@ -154,11 +191,15 @@
         let newX = originalX + e.clientX - startX;
         let newY = originalY + e.clientY - startY;
 
-        newX = Math.max(0, Math.min(newX,
-          window.innerWidth - win.offsetWidth));
+        newX = Math.max(0, Math.min(
+          newX,
+          window.innerWidth - win.offsetWidth
+        ));
 
-        newY = Math.max(0, Math.min(newY,
-          window.innerHeight - win.offsetHeight));
+        newY = Math.max(0, Math.min(
+          newY,
+          window.innerHeight - win.offsetHeight
+        ));
 
         win.style.left = newX + "px";
         win.style.top = newY + "px";
@@ -172,6 +213,18 @@
         dragging = false;
       });
 
+      // Minimize and restore
+      minimizeBtn.onclick = function() {
+        win.classList.toggle("minimized");
+
+        if (win.classList.contains("minimized")) {
+          minimizeBtn.textContent = "+";
+        } else {
+          minimizeBtn.textContent = "−";
+        }
+      };
+
+      // Close
       closeBtn.onclick = function() {
         win.remove();
       };
